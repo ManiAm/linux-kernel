@@ -30,17 +30,42 @@ These subsystems work together to provide the low-level services that applicatio
 
 A system call is the mechanism that allows user-space applications to request services from the kernel. Since user-space programs cannot access hardware or kernel resources directly, system calls provide a controlled gateway between the two.
 
-As shown in the diagram above, making a system call involves two components on opposite sides of the boundary:
-
-**GNU C Library (glibc)** — the user-space side. When a program calls a C function like `read()`, `write()`, or `open()`, glibc translates that function call into the kernel's system call convention: it places the system call number and arguments into the correct CPU registers, then executes the `syscall` instruction to trigger a transition into kernel mode. When the kernel returns a result, glibc converts any error codes and passes the result back to the program.
-
-**System Call Interface** — the kernel-space side. This is the kernel entry point that receives control after the CPU switches to kernel mode. It reads the system call number, dispatches it to the appropriate kernel handler (e.g., `sys_read`, `sys_write`), and returns the result to user space.
-
-Together, these two layers form the bridge between applications and the kernel. Most programs never interact with the system call interface directly — they call glibc functions, which handle the low-level details transparently. The following examples show different ways to invoke system calls, from the most common high-level approach to the lowest-level direct invocation.
-
 > For a comprehensive reference of system calls organized by category, see [System Calls](06_system_calls.md).
 
-### Standard Library Wrappers
+### How a System Call Works
+
+Every system call follows the same basic steps, regardless of the programming language used:
+
+1. **Prepare the request (user space).** The program places the system call number (which identifies the requested service, e.g., `1` = `write` on x86-64) and its arguments into specific CPU registers.
+
+2. **Switch to kernel mode.** The program executes the `syscall` instruction, which transfers control from user space to the kernel.
+
+3. **Handle the request (kernel space).** The kernel's **System Call Interface** — the kernel entry point shown in the diagram above — reads the system call number, dispatches it to the matching kernel handler (e.g., `sys_read`, `sys_write`), and places the result back in a register.
+
+4. **Return to user space.** The CPU switches back to user mode, and the program continues with the result.
+
+The rules for steps 1 and 2 — which registers to use and which instruction to execute — are called the **system call ABI** (Application Binary Interface). This ABI is the actual boundary between user space and the kernel. Any program that follows it can make system calls.
+
+### The Role of the C Library (glibc)
+
+Because the ABI is low-level and CPU-specific, most programs do not perform steps 1 and 2 themselves. Instead, they rely on the C library, shown on the user-space side of the diagram above. On most Linux distributions this is the **GNU C Library (glibc)**. Other C libraries, such as musl (used by Alpine Linux) and Bionic (used by Android), play the same role.
+
+When a program calls a C function like `read()`, `write()`, or `open()`, glibc translates that function call into the system call ABI: it places the system call number and arguments into the correct registers and executes the `syscall` instruction. When the kernel returns, glibc converts any error code into the standard C convention (returning `-1` and setting `errno`) and passes the result back to the program.
+
+glibc is a convenience, not a requirement. It is the most common path into the kernel, but some languages and programs bypass it and use the system call ABI directly.
+
+### Ways to Invoke System Calls
+
+The following approaches are ordered from the most common and high-level to the lowest-level. The first two go through the C library. The last two bypass it.
+
+| Approach | Example | Goes Through glibc? |
+|---|---|---|
+| Standard library wrappers | C `read()`, Python `os.read()` | Yes |
+| Foreign Function Interfaces (FFI) | Python `ctypes` | Yes |
+| Languages with built-in system call support | Go `syscall` package | No |
+| Direct invocation via assembly | `syscall` instruction | No |
+
+#### 1. Standard Library Wrappers (via glibc)
 
 The most common way to make system calls is through standard library functions. In C, the `read` function in `<unistd.h>` is a glibc wrapper around the `read` system call:
 
@@ -54,7 +79,9 @@ int main() {
 }
 ```
 
-In Python, the `os.read` function wraps the same system call:
+> For how C programs use wrappers such as `open()`, `read()`, and `write()`, see [File Descriptors](https://github.com/ManiAm/c-programming/blob/master/docs/30_file_descriptor.md) in the C Programming project.
+
+Many other languages build on top of these C wrappers. In Python, the `os.read` function wraps the same system call. Because the Python interpreter (CPython) is itself written in C, `os.read` internally calls glibc's `read()`:
 
 ```python
 import os
@@ -62,9 +89,9 @@ import os
 buffer = os.read(0, 128)  # read up to 128 bytes from stdin
 ```
 
-### Foreign Function Interfaces (FFI)
+#### 2. Foreign Function Interfaces (via glibc)
 
-Higher-level languages like Python, Ruby, or JavaScript can invoke system calls through FFI bindings. These interfaces call C library functions, which in turn invoke the underlying system calls:
+A Foreign Function Interface (FFI) lets a program written in one language call functions written in another. Higher-level languages like Python, Ruby, or JavaScript can use FFI bindings to call C library functions directly, which in turn invoke the underlying system calls:
 
 ```python
 import ctypes
@@ -73,9 +100,11 @@ libc = ctypes.CDLL(None)               # load the C library
 libc.write(1, b"Hello, World!\n", 14)   # write to stdout
 ```
 
-### Languages with Built-in System Call Support
+Rust's `libc` crate works the same way. Despite being a Rust package, it is a set of bindings to the system's C library, so its calls also go through glibc.
 
-Some languages provide direct access to system calls as part of their standard library, without requiring C wrappers or FFI. For example, Go's `syscall` package and Rust's `libc` crate allow invoking system calls natively:
+#### 3. Languages with Built-in System Call Support (bypassing glibc)
+
+Some languages implement the system call ABI themselves, without requiring C wrappers or FFI. For example, on Linux, Go's runtime contains its own small assembly routines that load the registers and execute the `syscall` instruction directly, so Go's `syscall` package never touches glibc:
 
 ```go
 package main
@@ -87,9 +116,11 @@ func main() {
 }
 ```
 
-### Direct Invocation via Inline Assembly
+> **Note:** Go still uses the C library in some cases — for example, when a program is built with cgo (Go's mechanism for calling C code), or on operating systems such as macOS and OpenBSD, which require all system calls to go through their C library.
 
-For the lowest level of control, system calls can be invoked directly using assembly language, bypassing glibc entirely. On x86-64 Linux, this requires placing the system call number in `%rax`, arguments in `%rdi`, `%rsi`, `%rdx`, `%r10`, `%r8`, and `%r9`, then issuing the `syscall` instruction. The return value is placed in `%rax`.
+#### 4. Direct Invocation via Inline Assembly (bypassing glibc)
+
+For the lowest level of control, a program can perform the system call ABI steps by hand in assembly language, bypassing glibc entirely. On x86-64 Linux, this requires placing the system call number in `%rax`, arguments in `%rdi`, `%rsi`, `%rdx`, `%r10`, `%r8`, and `%r9`, then issuing the `syscall` instruction. The return value is placed in `%rax`. On failure, this is a negative error number (e.g., `-9` for `EBADF`), which glibc would normally convert into `-1` and `errno`.
 
 For example, making a `write` system call (number 1) to print a string to standard output:
 

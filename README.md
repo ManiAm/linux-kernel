@@ -6,9 +6,9 @@ A reference covering the Linux kernel — its UNIX origins, system architecture 
 
 | #  | Topic                                                  | Description |
 |----|--------------------------------------------------------|-------------|
-| 01 | [UNIX](docs/01_unix.md)                                | UNIX versions, timeline, BSD, System V, SunOS, HP-UX, AIX, and macOS |
+| 01 | [UNIX](docs/01_unix.md)                                | UNIX versions, timeline, POSIX, BSD, System V, SunOS, HP-UX, AIX, and macOS |
 | 02 | [MINIX](docs/02_minix.md)                              | MINIX versions, microkernel design, and influence on Linux |
-| 03 | [Linux Kernel](docs/03_linux_kernel.md)                | Kernel version history, versioning scheme, and release types |
+| 03 | [Linux Kernel](docs/03_linux_kernel.md)                | Kernel version history, versioning scheme, release types, and POSIX compliance |
 | 04 | [Linux Distributions](docs/04_linux_distributions.md)  | Distribution families, categories, code names, and distribution-specific kernels |
 
 ## Architecture and Internals

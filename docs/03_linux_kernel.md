@@ -1,6 +1,6 @@
 # Linux Kernel
 
-Linux is a UNIX-like operating system kernel created by Linus Torvalds in 1991, originally developed on a MINIX system. Designed to be POSIX-compliant, it provides a UNIX-compatible programming interface while being distributed under the **GNU General Public License (GPL)**, allowing free usage, modification, and distribution. This open licensing model set Linux apart from proprietary UNIX systems.
+Linux is a UNIX-like operating system kernel created by Linus Torvalds in 1991, originally developed on a MINIX system. Designed to be [POSIX-compliant](#posix-compliance), it provides a UNIX-compatible programming interface while being distributed under the **GNU General Public License (GPL)**, allowing free usage, modification, and distribution. This open licensing model set Linux apart from proprietary UNIX systems.
 
 Linux forms the foundation of numerous distributions such as Ubuntu, Debian, Fedora, and Red Hat Enterprise Linux (RHEL), and powers devices ranging from servers and supercomputers to smartphones and embedded systems.
 
@@ -72,6 +72,31 @@ Kernel.org defines four release categories:
 **Longterm (LTS)** — selected stable releases maintained for an extended period, starting with a 2-year projected end-of-life (EOL) that can be extended to 6 years or more based on industry demand. LTS kernels receive only important bug fixes and security updates, making them ideal for enterprise servers, embedded systems, and Android devices. Several LTS branches are maintained simultaneously.
 
 Refer to the official [Linux kernel website](https://www.kernel.org/) for the latest mainline, stable, and longterm releases.
+
+## POSIX Compliance
+
+Linux was designed to be [POSIX](01_unix.md#posix)-compliant, and it follows the standard closely. However, POSIX describes a complete operating environment — C library functions, a shell, and utilities — not just a kernel. A Linux system meets POSIX through several layers working together:
+
+| Layer     | Role                                                     | Examples |
+|-----------|----------------------------------------------------------|----------|
+| Kernel    | Provides the system calls that POSIX functions build on  | `fork`, `execve`, `read`, `kill` (see [System Calls](06_system_calls.md)) |
+| C library | Provides the POSIX functions and headers to programs     | glibc on most distributions; musl on Alpine Linux |
+| Shell     | Implements the POSIX shell command language              | `dash` (`/bin/sh` on Debian and Ubuntu), `bash` |
+| Utilities | Implement the standard POSIX commands                    | GNU Coreutils (`ls`, `cp`, `cat`), `grep`, `sed`, `gawk` |
+
+How a POSIX function call passes from a program through the C library into the kernel is explained in [Linux System: System Calls](05_linux_system.md#system-calls).
+
+### Where Linux Differs from POSIX
+
+- **Certification**: Official certification is costly, and most Linux distributions have never been certified, even though they follow the standard closely. A few commercial distributions, such as Huawei's EulerOS, have been certified against the Single UNIX Specification (UNIX 03).
+
+- **Extensions**: Linux provides many interfaces that are not part of POSIX, such as `epoll`, `inotify`, `clone()`, namespaces, and the `/proc` file system. Programs that use them run only on Linux. glibc makes many of these extensions available to C programs only when `_GNU_SOURCE` is defined (see [GNU Extensions: Feature Test Macros](https://github.com/ManiAm/c-programming/blob/master/docs/05_gnu_extensions.md#feature-test-macros) in the C Programming project).
+
+- **Kernel and C library split**: Some POSIX behavior is provided by the C library rather than the kernel. For example, POSIX requires credential changes such as `setuid()` to apply to every thread in a process, but the Linux system call changes only the calling thread. glibc hides this difference by applying the change to each thread.
+
+- **Utilities**: GNU utilities such as `grep`, `sed`, and `ls` support the POSIX behavior but add extra options, such as `sed -i`. Setting the `POSIXLY_CORRECT` environment variable makes many of them follow POSIX more strictly.
+
+- **Shells**: `dash` sticks closely to POSIX. `bash` supports POSIX but adds features such as arrays and `[[ ... ]]`, so scripts that use them may fail in a strict POSIX shell. Running `bash --posix` makes bash follow POSIX more closely.
 
 ---
 

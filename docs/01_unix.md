@@ -57,14 +57,6 @@ The resulting "UNIX Wars" divided the industry into two camps, each promoting it
 
 In 1993, Novell transferred the UNIX trademark to the vendor-neutral consortium **X/Open** (later **The Open Group**), separating the brand from any single company's code. The Open Group introduced the **Single UNIX Specification (SUS)** — a set of standards that any operating system must pass (over 40,000 conformance tests) to legally use the name "UNIX." Today, certified UNIX systems include Solaris, HP-UX, AIX, and macOS.
 
-### POSIX
-
-**POSIX** (Portable Operating System Interface) is a family of standards defined by the **IEEE** (Institute of Electrical and Electronics Engineers) that specifies how a UNIX-like operating system should behave. It covers the system call interface, shell commands, utility programs, and other aspects of the operating environment — so that software written for one POSIX-compliant system can be compiled and run on another with minimal changes.
-
-POSIX emerged in the late 1980s (IEEE Std 1003.1, first published in 1988) as a direct response to the fragmentation of the UNIX Wars era. With hundreds of incompatible UNIX variants, the industry needed a common interface specification that was independent of any vendor's implementation.
-
-POSIX and SUS are closely related: the **Single UNIX Specification** incorporates POSIX as its core and adds additional requirements. An operating system can be POSIX-compliant without being a certified UNIX (e.g., Linux, MINIX), but every certified UNIX system must also conform to POSIX.
-
 ### UNIX-Like Systems
 
 Not all systems in the UNIX family use original AT&T source code. **GNU/Linux** and **MINIX** are UNIX-like operating systems — they follow UNIX design principles and provide POSIX-compatible interfaces, but were written from scratch without any AT&T code. This is why they appear with dotted lines in the timeline above.
@@ -190,6 +182,52 @@ macOS (formerly Mac OS X) is a UNIX-based operating system developed by Apple In
 | macOS 14 (Sonoma)             | September 2023 | Desktop widgets and enhanced video conferencing. |
 
 macOS 10.5 (Leopard) and later are UNIX 03 certified, meaning they conform to the POSIX and Single UNIX Specification (SUS) standards. Starting with macOS 11 (Big Sur), macOS supports ARM-based Apple Silicon processors alongside Intel-based systems.
+
+
+
+## POSIX
+
+### Why POSIX Was Created
+
+During the UNIX Wars, hundreds of UNIX variants existed, and each one behaved slightly differently. A program written for one vendor's UNIX often failed to compile or run on another's, so developers had to rewrite and retest their software for every system. The industry needed a single, vendor-neutral description of how a UNIX system should behave — one that any vendor could implement.
+
+### What POSIX Is
+
+**POSIX** (Portable Operating System Interface) is that description. It is a family of standards, first published in 1988 by the **IEEE** (Institute of Electrical and Electronics Engineers), that defines how a UNIX-like operating system should behave. It is also published as the international standard **ISO/IEC 9945**.
+
+POSIX does not provide any code. It is a written specification — a rulebook. Each operating system writes its own implementation, and a system that follows the rulebook is called **POSIX-compliant**. The benefit is portability: a program written using only POSIX features can be compiled and run on any POSIX-compliant system with few or no changes.
+
+### What POSIX Covers
+
+POSIX defines three main areas:
+
+- **The C programming interface** — the functions and header files that programs use to work with processes, files, signals, and threads (for example, `fork()`, `open()`, and `<unistd.h>`). For how C programs use these interfaces, see [C Language: POSIX](https://github.com/ManiAm/c-programming/blob/master/docs/01_c_language.md#posix).
+- **The shell command language** — the syntax and behavior of the standard shell (`sh`) and shell scripts.
+- **Standard utility programs** — common commands such as `ls`, `cp`, `grep`, and `sed`, along with their required options and behavior.
+
+### POSIX Versions
+
+POSIX started as several separate standards, each covering one area. In 2001, these were merged into a single standard, which has been revised several times since:
+
+| Version         | Standard              | Description |
+|-----------------|-----------------------|-------------|
+| POSIX.1 (1988)  | IEEE Std 1003.1-1988  | The first standard, covering the core system interfaces. |
+| POSIX.2 (1992)  | IEEE Std 1003.2-1992  | Shell and utilities. |
+| POSIX.1b (1993) | IEEE Std 1003.1b-1993 | Real-time extensions: semaphores, timers, message queues, and shared memory. |
+| POSIX.1c (1995) | IEEE Std 1003.1c-1995 | Threads (pthreads). |
+| POSIX.1d (1999) | IEEE Std 1003.1d-1999 | Additional real-time extensions. |
+| POSIX.1j (2000) | IEEE Std 1003.1j-2000 | Advanced real-time extensions, such as barriers and spin locks. |
+| POSIX.1-2001    | IEEE Std 1003.1-2001  | Merges the earlier parts into a single standard. Also the Single UNIX Specification, Version 3. |
+| POSIX.1-2004    | IEEE Std 1003.1-2004  | POSIX.1-2001 with corrections. |
+| POSIX.1-2008    | IEEE Std 1003.1-2008  | Major revision. Also the Single UNIX Specification, Version 4. |
+| POSIX.1-2017    | IEEE Std 1003.1-2017  | POSIX.1-2008 with corrections; no new features. |
+| POSIX.1-2024    | IEEE Std 1003.1-2024  | The current version. Also the Single UNIX Specification, Version 5. |
+
+### POSIX and the Single UNIX Specification
+
+POSIX and the **Single UNIX Specification (SUS)** are closely related. SUS includes all of POSIX as its core and adds further requirements. Since 2001, the IEEE and The Open Group have developed the two together, which is why each new POSIX.1 version in the table above is also a new SUS version.
+
+The key difference is certification. Every certified UNIX system must conform to POSIX, but following POSIX does not make a system "UNIX." An operating system can follow POSIX closely without ever being certified — Linux and MINIX are examples (see [POSIX Compliance](03_linux_kernel.md#posix-compliance)).
 
 ---
 
